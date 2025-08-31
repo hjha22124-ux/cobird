@@ -14,7 +14,11 @@ import { ScrollArea } from './ui/scroll-area';
 import TopicSuggestions from './topic-suggestions';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
-export default function Chat() {
+interface ChatProps {
+    username: string;
+}
+
+export default function Chat({ username }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -24,6 +28,16 @@ export default function Chat() {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<Record<string, 'like' | 'dislike' | null>>({});
+
+  useEffect(() => {
+    setMessages([
+        {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            content: `Hi ${username}! I'm Co-Bird, your AI assistant. How can I help you today?`
+        }
+    ]);
+  }, [username]);
 
   const scrollToBottom = () => {
     if (scrollAreaRef.current) {
@@ -114,8 +128,33 @@ export default function Chat() {
       <div className="flex-1 flex flex-col p-0 overflow-hidden">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="p-6 flex flex-col gap-5">
-            {messages.length === 0 && !file ? (
+            {messages.length === 1 && !file ? (
+                <>
+                {messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={cn(
+                        'flex items-start gap-3 animate-in fade-in',
+                        message.role === 'user' ? 'justify-end flex-row-reverse' : 'justify-start'
+                      )}
+                    >
+                      <Avatar className="w-8 h-8 border border-primary/20">
+                        <AvatarFallback className={cn(message.role === 'user' ? 'bg-accent' : 'bg-primary/80 text-primary-foreground')}>
+                          {message.role === 'user' ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className={cn(
+                        "max-w-sm md:max-w-md lg:max-w-xl rounded-xl px-4 py-3 shadow-sm",
+                        message.role === 'user'
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-card border"
+                      )}>
+                        <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
+                      </div>
+                    </div>
+                ))}
                 <TopicSuggestions onTopicSelect={handleSendMessage} />
+                </>
             ) : (
               messages.map((message) => (
                 <div

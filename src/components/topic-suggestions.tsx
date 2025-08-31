@@ -29,9 +29,9 @@ export default function TopicSuggestions({ onTopicSelect }: TopicSuggestionsProp
 
   return (
     <div className="flex flex-col items-center justify-center h-full gap-4 text-center animate-in fade-in duration-500">
-      <h2 className="text-3xl font-bold font-headline">Welcome to Co-Bird!</h2>
+      <h2 className="text-2xl font-bold font-headline">Conversation Starters</h2>
       <p className="text-muted-foreground max-w-md">
-        I'm an AI-powered chatbot. You can start our conversation by asking me anything, or select a topic below.
+        You can start our conversation by asking me anything, or select a topic below.
       </p>
       <div className="flex flex-wrap justify-center gap-3 mt-4">
         {isPending ? (
