@@ -1,0 +1,12 @@
+import { Bot } from 'lucide-react';
+
+export default function Header() {
+  return (
+    <header className="bg-card/80 backdrop-blur-sm border-b sticky top-0 z-10">
+      <div className="max-w-5xl mx-auto flex items-center gap-3 p-4">
+        <Bot className="w-8 h-8 text-primary" />
+        <h1 className="text-2xl font-bold text-foreground font-headline">Co-Bird</h1>
+      </div>
+    </header>
+  );
+}

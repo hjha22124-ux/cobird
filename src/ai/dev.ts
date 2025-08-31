@@ -1,1 +1,6 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/generate-conversation-topics.ts';
+import '@/ai/flows/ai-powered-conversations.ts';
+import '@/ai/flows/summarize-chat-history.ts';
