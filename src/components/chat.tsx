@@ -4,7 +4,7 @@ import { aiPoweredConversation } from '@/ai/flows/ai-powered-conversations';
 import { useToast } from '@/hooks/use-toast';
 import type { Message } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Bot, Loader2, Send, ThumbsDown, ThumbsUp, User } from 'lucide-react';
+import { Bot, Loader2, Send, ThumbsDown, ThumbsUp, User, Paperclip, X } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Avatar, AvatarFallback } from './ui/avatar';
 import { Button } from './ui/button';
@@ -12,13 +12,17 @@ import { Card } from './ui/card';
 import { Input } from './ui/input';
 import { ScrollArea } from './ui/scroll-area';
 import TopicSuggestions from './topic-suggestions';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [fileContent, setFileContent] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<Record<string, 'like' | 'dislike' | null>>({});
 
   const scrollToBottom = () => {
@@ -36,20 +40,41 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+  
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.[0];
+    if (selectedFile) {
+      setFile(selectedFile);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setFileContent(event.target?.result as string);
+      };
+      reader.readAsText(selectedFile);
+    }
+  };
+  
+  const handleRemoveFile = () => {
+    setFile(null);
+    setFileContent(null);
+    if(fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
 
   const handleSendMessage = (messageContent: string) => {
-    if (!messageContent.trim()) return;
+    if (!messageContent.trim() && !file) return;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
       role: 'user',
       content: messageContent,
+      fileInfo: file ? { name: file.name, size: file.size } : undefined,
     };
     setMessages((prev) => [...prev, userMessage]);
 
     startTransition(async () => {
       try {
-        const { response } = await aiPoweredConversation({ query: messageContent });
+        const { response } = await aiPoweredConversation({ query: messageContent, fileContent: fileContent ?? undefined });
         const assistantMessage: Message = {
           id: crypto.randomUUID(),
           role: 'assistant',
@@ -65,6 +90,8 @@ export default function Chat() {
         setMessages((prev) =>
           prev.filter((msg) => msg.id !== userMessage.id)
         );
+      } finally {
+        handleRemoveFile();
       }
     });
   };
@@ -87,7 +114,7 @@ export default function Chat() {
       <div className="flex-1 flex flex-col p-0 overflow-hidden">
         <ScrollArea className="flex-1" ref={scrollAreaRef}>
           <div className="p-6 flex flex-col gap-5">
-            {messages.length === 0 ? (
+            {messages.length === 0 && !file ? (
                 <TopicSuggestions onTopicSelect={handleSendMessage} />
             ) : (
               messages.map((message) => (
@@ -109,6 +136,14 @@ export default function Chat() {
                       ? "bg-primary text-primary-foreground"
                       : "bg-card border"
                   )}>
+                    {message.fileInfo && (
+                        <div className="mb-2 p-2 rounded-md bg-primary/10 border border-primary/20">
+                            <div className="flex items-center gap-2 text-xs font-medium">
+                                <Paperclip className="w-4 h-4" />
+                                <span>{message.fileInfo.name}</span>
+                            </div>
+                        </div>
+                    )}
                     <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
                     {message.role === 'assistant' && (
                         <div className="flex items-center gap-1 mt-2 -ml-2">
@@ -139,15 +174,47 @@ export default function Chat() {
           </div>
         </ScrollArea>
         <div className="p-4 border-t bg-card/50">
+          {file && (
+            <div className="mb-2 flex items-center justify-between bg-muted/50 p-2 rounded-md text-sm">
+                <div className="flex items-center gap-2 font-medium truncate">
+                    <Paperclip className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{file.name}</span>
+                </div>
+                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={handleRemoveFile}>
+                    <X className="w-4 h-4" />
+                </Button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="flex items-center gap-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" onClick={() => fileInputRef.current?.click()} disabled={isPending}>
+                      <Paperclip className="w-5 h-5" />
+                      <span className="sr-only">Attach file</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Attach file</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+
+            <Input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              className="hidden"
+              disabled={isPending}
+            />
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Co-Bird anything..."
+              placeholder="Ask about your file or anything else..."
               className="flex-1"
               disabled={isPending}
             />
-            <Button type="submit" size="icon" disabled={isPending || !input.trim()}>
+            <Button type="submit" size="icon" disabled={isPending || (!input.trim() && !file)}>
               <Send className="w-5 h-5" />
               <span className="sr-only">Send message</span>
             </Button>

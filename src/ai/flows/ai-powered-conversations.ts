@@ -15,6 +15,7 @@ import {z} from 'genkit';
 
 const AIPoweredConversationInputSchema = z.object({
   query: z.string().describe('The user query.'),
+  fileContent: z.string().optional().describe('The content of a file provided by the user.'),
 });
 export type AIPoweredConversationInput = z.infer<typeof AIPoweredConversationInputSchema>;
 
@@ -31,7 +32,18 @@ const prompt = ai.definePrompt({
   name: 'aiPoweredConversationPrompt',
   input: {schema: AIPoweredConversationInputSchema},
   output: {schema: AIPoweredConversationOutputSchema},
-  prompt: `You are Co-Bird, a helpful, sky blue chatbot. Respond to the following user query with an intelligent and context-aware answer.\n\nUser Query: {{{query}}}`,
+  prompt: `You are Co-Bird, a helpful, sky blue chatbot. Respond to the following user query with an intelligent and context-aware answer.
+  
+  {{#if fileContent}}
+  The user has provided the following file content. Use it to answer their query if relevant.
+  
+  File Content:
+  ---
+  {{{fileContent}}}
+  ---
+  {{/if}}
+
+  User Query: {{{query}}}`,
 });
 
 const aiPoweredConversationFlow = ai.defineFlow(

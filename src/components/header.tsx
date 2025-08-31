@@ -1,4 +1,4 @@
-import { Bot, ImageIcon } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from './ui/button';
 
@@ -13,12 +13,6 @@ export default function Header() {
         <nav className="flex items-center gap-2">
             <Button asChild variant="ghost">
                 <Link href="/">Chat</Link>
-            </Button>
-            <Button asChild variant="ghost">
-                <Link href="/image-generation">
-                    <ImageIcon className="w-5 h-5 mr-2" />
-                    Image Generation
-                </Link>
             </Button>
         </nav>
       </div>
