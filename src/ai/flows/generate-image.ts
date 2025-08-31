@@ -35,8 +35,8 @@ const generateImageFlow = ai.defineFlow(
   },
   async ({ prompt }) => {
     const { media } = await ai.generate({
-      model: googleAI.model('imagen-4.0-fast-generate-001'),
-      prompt,
+      model: googleAI.model('gemini-pro-vision'),
+      prompt: `Generate an image based on the following prompt: ${prompt}`,
     });
 
     if (!media.url) {
